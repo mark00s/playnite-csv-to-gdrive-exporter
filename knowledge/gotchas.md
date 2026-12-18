@@ -9,6 +9,20 @@
   Diagnose with `dotnet nuget config paths`.
 - Ref: https://learn.microsoft.com/nuget/reference/nuget-config-file
 
+## SourceLink fails in a SHA-256 git repo
+
+- Symptom: `error : SourceRoot.RevisionId ... is not a valid commit hash: "<64 hex chars>"` from `Microsoft.SourceLink.GitHub.targets`.
+  Appears only once the repo has a commit (an empty repo builds fine).
+- Cause: this repo uses `extensions.objectformat=sha256`; SourceLink (enabled by default in the .NET 8+ SDK) accepts only SHA-1 hashes.
+- Fix: `Directory.Build.props` sets `EnableSourceLink=false`.
+
+## Running Playnite locks `bin\Release\LibraryCsvExporter.dll`
+
+- Symptom: MSB3027 "file is locked by: Playnite Desktop Application" when `bin\Release` is registered as an external extension.
+- Fix: close Playnite before `dotnet build`, or build elsewhere: `dotnet build src/LibraryCsvExporter/LibraryCsvExporter.csproj -c Release -o dist/build`
+  and for tests `dotnet test tests/LibraryCsvExporter.Tests/LibraryCsvExporter.Tests.csproj -c Release -p:OutputPath=<abs path>\dist\testbin\`.
+  Never pack a `.pext` from a folder whose build just failed: it may contain a stale DLL.
+
 ## No .NET SDK, only runtimes
 
 - `dotnet --info` shows "No SDKs were found" when only runtimes are installed. Install with `winget install Microsoft.DotNet.SDK.10`.

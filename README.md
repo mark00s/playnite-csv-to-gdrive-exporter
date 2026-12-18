@@ -40,6 +40,16 @@ dotnet test -c Release
 (`Toolbox.exe pack <built-extension-folder> <target-folder>`; adjust the path if Playnite is installed elsewhere.)
 Install the `.pext` by double-clicking it or dragging it onto Playnite.
 
+## Release
+
+1. Bump `Version` in `src/LibraryCsvExporter/extension.yaml` and `LibraryCsvExporter.csproj` (keep them equal).
+2. Build into a clean folder (works while Playnite is running) and pack:
+   ```powershell
+   dotnet build src/LibraryCsvExporter/LibraryCsvExporter.csproj -c Release -o dist/build
+   & "$env:LOCALAPPDATA\Playnite\Toolbox.exe" pack "$PWD\dist\build" "$PWD\dist"
+   ```
+3. Tag `vX.Y.Z`, push the tag, and attach the `.pext` from `dist/` to a GitHub release.
+
 ## Configure
 
 *Add-ons > Extension settings > Generic > Library CSV Exporter*:

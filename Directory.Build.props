@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <!-- This repo uses SHA-256 git objects; SourceLink (on by default in the .NET 8+ SDK) rejects
+         64-char commit hashes and fails the build. Not needed for a Playnite plugin. See knowledge/gotchas.md. -->
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+</Project>
