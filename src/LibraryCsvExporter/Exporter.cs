@@ -244,6 +244,46 @@ namespace LibraryCsvExporter
         /// </summary>
         internal static void WriteAtomically(string folder, Action<TextWriter> write)
         {
+            WriteAtomicallyRaw(folder, stream =>
+            {
+                using (var writer = new StreamWriter(stream, Utf8WithBom, 4096, leaveOpen: true))
+                {
+                    writer.NewLine = CsvWriter.LineEnding;
+                    write(writer);
+                    writer.Flush();
+                }
+            });
+        }
+
+        /// <summary>
+        /// Copies an exported CSV (the working copy) into <paramref name="folder"/> as <see cref="FileName"/>,
+        /// with the same temp file + swap + backup as the export itself. Returns the target path.
+        /// </summary>
+        public static string CopyToFolder(string sourceFile, string folder)
+        {
+            if (string.IsNullOrWhiteSpace(folder)) throw new ArgumentException("Output folder is not set.", nameof(folder));
+            if (!File.Exists(sourceFile)) throw new FileNotFoundException("Working copy not found.", sourceFile);
+
+            var source = Path.GetFullPath(sourceFile);
+            var target = Path.GetFullPath(Path.Combine(folder, FileName));
+            if (string.Equals(source, target, StringComparison.OrdinalIgnoreCase))
+            {
+                // Output folder points at the working folder itself: nothing to copy.
+                return target;
+            }
+
+            WriteAtomicallyRaw(folder, stream =>
+            {
+                using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    input.CopyTo(stream);
+                }
+            });
+            return target;
+        }
+
+        private static void WriteAtomicallyRaw(string folder, Action<Stream> write)
+        {
             Directory.CreateDirectory(folder);
             var target = Path.Combine(folder, FileName);
             var backup = Path.Combine(folder, BackupFileName);
@@ -252,11 +292,8 @@ namespace LibraryCsvExporter
             try
             {
                 using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                using (var writer = new StreamWriter(stream, Utf8WithBom))
                 {
-                    writer.NewLine = CsvWriter.LineEnding;
-                    write(writer);
-                    writer.Flush();
+                    write(stream);
                     stream.Flush(true);
                 }
 
