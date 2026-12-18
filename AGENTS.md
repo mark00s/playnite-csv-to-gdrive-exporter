@@ -24,6 +24,8 @@ Regenerate the sample CSV: set `LIBRARY_CSV_SAMPLE_OUT` to `samples/playnite-lib
 ```
 AGENTS.md, README.md (incl. release steps), CHANGELOG.md, nuget.config, Directory.Build.props, LibraryCsvExporter.sln
 .github/workflows/release.yml   tag vX.Y.Z -> test, build with OAuth secrets, pack .pext, GitHub release
+.github/workflows/pages.yml     main -> publish site/ to GitHub Pages
+site/        public home page, privacy policy, terms (linked from the Google consent screen; keep in step with data handling)
 docs/        architecture.md, csv-schema.md (column contract), manual-test.md, plans/ (proposed designs)
 knowledge/   INDEX.md + curated notes (SDK facts, decisions, gotchas)
 src/LibraryCsvExporter/   Plugin.cs (triggers, menu, debounce, destinations), Exporter.cs (rows, atomic write, copy),

@@ -71,3 +71,11 @@
 - Why: the built-in client must never be committed, and a release without it would silently lack Drive sign-in.
 - Rejected: age-encrypted values committed to the repo (the age key would still have to be a CI secret; ciphertext stays in public
   git history forever, so a later key leak exposes every version; rotation needs commits). Worth revisiting only with many secrets.
+
+## 2026-12-18 – Public pages on GitHub Pages
+
+- What: static `site/` (home, privacy, terms) deployed by `.github/workflows/pages.yml` to
+  `https://mark00s.github.io/playnite-csv-to-gdrive-exporter/`.
+- Why: Google requires home page and privacy policy links, on one domain, for External apps in production
+  (https://support.google.com/cloud/answer/15549049). No own domain needed if `mark00s.github.io` is accepted as the authorized domain.
+- Any change to stored or transmitted data must update `site/privacy.html` in the same change.

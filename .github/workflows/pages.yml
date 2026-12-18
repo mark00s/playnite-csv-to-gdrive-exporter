@@ -1,0 +1,36 @@
+# Publishes site/ (home page, privacy policy, terms; linked from the Google OAuth consent screen) to GitHub Pages.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Main only: these pages are the published privacy policy.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # SHA-256 repository: plain git clone instead of actions/checkout (see knowledge/gotchas.md).
+      - name: Clone main
+        run: git clone --depth 1 --branch main "https://github.com/${{ github.repository }}.git" .
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

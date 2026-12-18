@@ -108,6 +108,8 @@ Changing the client disconnects the account, and the next upload creates a new `
 
 ### Privacy
 
+Full text: [privacy policy](https://mark00s.github.io/playnite-csv-to-gdrive-exporter/privacy).
+
 The plugin sends only `playnite-library.csv` to your own Google Drive, and only when *Upload to Google Drive* is enabled and an
 account is connected. It does not read any other Drive content. The sign-in token stays on your computer, encrypted for your Windows user.
 
