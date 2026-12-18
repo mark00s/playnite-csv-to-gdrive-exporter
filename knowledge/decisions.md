@@ -79,3 +79,9 @@
 - Why: Google requires home page and privacy policy links, on one domain, for External apps in production
   (https://support.google.com/cloud/answer/15549049). No own domain needed if `mark00s.github.io` is accepted as the authorized domain.
 - Any change to stored or transmitted data must update `site/privacy.html` in the same change.
+
+## 2026-12-19 – GitHub Actions pinned by commit SHA
+
+- What: every `uses:` in `.github/workflows/` points at a full commit SHA, with the release version in a comment (`# vX.Y.Z`).
+- Why: a tag can be moved to other code; the release job handles the OAuth client secret and can write releases.
+- When bumping: take the SHA of the release tag from the action's own repo and update the comment too. Pins do not update themselves.
