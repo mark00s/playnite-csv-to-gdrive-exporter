@@ -21,7 +21,7 @@ Regenerate the sample CSV: set `LIBRARY_CSV_SAMPLE_OUT` to `samples/playnite-lib
 ## Repo map
 
 ```
-AGENTS.md, README.md, nuget.config, LibraryCsvExporter.sln
+AGENTS.md, README.md (incl. release steps), CHANGELOG.md, nuget.config, Directory.Build.props, LibraryCsvExporter.sln
 docs/        architecture.md, csv-schema.md (column contract), manual-test.md
 knowledge/   INDEX.md + curated notes (SDK facts, decisions, gotchas)
 src/LibraryCsvExporter/   Plugin.cs (triggers, menu, debounce), Exporter.cs (rows, atomic write),
@@ -37,6 +37,8 @@ samples/     playnite-library.sample.csv (fictional data only)
   and update `knowledge/INDEX.md` in the same change. Keep notes short and factual, with source URLs.
 - Never commit a real exported library, credentials, or absolute paths from anyone's machine. Samples use fictional data.
 - All code, comments, and documentation in English.
+- Every user-visible change gets a line under `[Unreleased]` in `CHANGELOG.md` (Keep a Changelog format) in the same change.
+  GitHub release notes are copied from the matching changelog section, never written separately.
 
 ## Hard constraints
 

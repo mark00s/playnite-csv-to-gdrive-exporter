@@ -43,12 +43,15 @@ Install the `.pext` by double-clicking it or dragging it onto Playnite.
 ## Release
 
 1. Bump `Version` in `src/LibraryCsvExporter/extension.yaml` and `LibraryCsvExporter.csproj` (keep them equal).
-2. Build into a clean folder (works while Playnite is running) and pack:
+2. In [CHANGELOG.md](CHANGELOG.md), move the `[Unreleased]` entries into a new `[X.Y.Z] - YYYY-MM-DD` section
+   and update the compare links at the bottom. Commit.
+3. Build into a clean folder (works while Playnite is running) and pack:
    ```powershell
    dotnet build src/LibraryCsvExporter/LibraryCsvExporter.csproj -c Release -o dist/build
    & "$env:LOCALAPPDATA\Playnite\Toolbox.exe" pack "$PWD\dist\build" "$PWD\dist"
    ```
-3. Tag `vX.Y.Z`, push the tag, and attach the `.pext` from `dist/` to a GitHub release.
+4. Tag `vX.Y.Z`, push the tag, and create the GitHub release with the changelog section as notes and the `.pext` attached
+   (e.g. `gh release create vX.Y.Z dist\*.pext --title vX.Y.Z --notes-file <section saved to a file>`).
 
 ## Configure
 

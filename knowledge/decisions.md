@@ -34,6 +34,12 @@
 - Covers: escaping (commas, quotes, CR/LF, Polish diacritics), row building, nulls, date formats, BOM/CRLF, backup, skipped bad record.
 - Not covered (manual only, see `docs/manual-test.md`): plugin loading, triggers, settings UI, notifications.
 
+## 2026-12-18 – CHANGELOG.md is the source of release notes
+
+- What: `CHANGELOG.md` in Keep a Changelog 1.1.0 format, SemVer tags `vX.Y.Z`; the GitHub release body is the changelog section.
+- Why: release notes live in the repo, are reviewed with the code, and stay readable without GitHub.
+- Note: `v0.1.0` was tagged before the changelog existed, so the changelog first appears in the commit after the tag.
+
 ## 2026-12-18 – Repo-local nuget.config
 
 - What: `nuget.config` clears package sources and fallback folders, uses only nuget.org.
