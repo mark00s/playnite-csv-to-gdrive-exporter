@@ -1,0 +1,110 @@
+# Builds, tests, packs and publishes a GitHub release when a vX.Y.Z tag is pushed.
+# The built-in Google OAuth client comes from secrets of the "release" environment (see README > Release);
+# restrict that environment to tags matching v* so branches and pull requests never see the secrets.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    environment: release
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      TAG: ${{ github.ref_name }}
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      # The repository uses SHA-256 git objects; clone with plain git instead of actions/checkout
+      # (see knowledge/gotchas.md). Full history is not needed.
+      - name: Clone tag
+        env:
+          REPO_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          git --version
+          git clone --depth 1 --branch "$env:TAG" "$env:REPO_URL" .
+          git log -1 --format="%H %s"
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Check versions match the tag
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          $csproj = [xml](Get-Content src/LibraryCsvExporter/LibraryCsvExporter.csproj -Raw)
+          $csprojVersion = ($csproj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
+          $yamlVersion = ((Get-Content src/LibraryCsvExporter/extension.yaml) -match '^Version:\s*' -replace '^Version:\s*', '').Trim()
+          if ($csprojVersion -ne $version -or $yamlVersion -ne $version) {
+            throw "Tag $env:TAG does not match csproj ($csprojVersion) / extension.yaml ($yamlVersion)."
+          }
+          if (-not (Select-String -Path CHANGELOG.md -Pattern "^## \[$([regex]::Escape($version))\]" -Quiet)) {
+            throw "CHANGELOG.md has no [$version] section."
+          }
+
+      - name: Check OAuth client secrets
+        env:
+          LIBRARY_CSV_GOOGLE_CLIENT_ID: ${{ secrets.LIBRARY_CSV_GOOGLE_CLIENT_ID }}
+          LIBRARY_CSV_GOOGLE_CLIENT_SECRET: ${{ secrets.LIBRARY_CSV_GOOGLE_CLIENT_SECRET }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:LIBRARY_CSV_GOOGLE_CLIENT_ID) -or [string]::IsNullOrWhiteSpace($env:LIBRARY_CSV_GOOGLE_CLIENT_SECRET)) {
+            throw "Secrets LIBRARY_CSV_GOOGLE_CLIENT_ID / LIBRARY_CSV_GOOGLE_CLIENT_SECRET are missing in the 'release' environment."
+          }
+          if (-not $env:LIBRARY_CSV_GOOGLE_CLIENT_ID.Trim().EndsWith('.apps.googleusercontent.com')) {
+            throw "LIBRARY_CSV_GOOGLE_CLIENT_ID does not look like a Google OAuth client ID."
+          }
+
+      # Tests run without the secrets: they never need the real client.
+      - name: Test
+        run: dotnet test -c Release
+
+      - name: Build plugin
+        env:
+          LIBRARY_CSV_GOOGLE_CLIENT_ID: ${{ secrets.LIBRARY_CSV_GOOGLE_CLIENT_ID }}
+          LIBRARY_CSV_GOOGLE_CLIENT_SECRET: ${{ secrets.LIBRARY_CSV_GOOGLE_CLIENT_SECRET }}
+        run: dotnet build src/LibraryCsvExporter/LibraryCsvExporter.csproj -c Release -o dist/build
+
+      # A .pext is a deflate ZIP of the extension folder with the files at the root, named <Id>_<version with _>.pext
+      # (same layout as Playnite Toolbox's "pack"; see knowledge/gotchas.md).
+      - name: Pack .pext
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          $id = ((Get-Content src/LibraryCsvExporter/extension.yaml) -match '^Id:\s*' -replace '^Id:\s*', '').Trim()
+          $name = "{0}_{1}.pext" -f $id, ($version -replace '\.', '_')
+          $files = 'extension.yaml', 'icon.png', 'LibraryCsvExporter.dll', 'LibraryCsvExporter.pdb' | ForEach-Object { Join-Path dist/build $_ }
+          $files | ForEach-Object { if (-not (Test-Path $_)) { throw "Missing $_" } }
+          Compress-Archive -Path $files -DestinationPath dist/package.zip -CompressionLevel Optimal
+          Move-Item dist/package.zip "dist/$name"
+          "PEXT=dist/$name" >> $env:GITHUB_ENV
+          Get-Item "dist/$name" | Format-List Name, Length
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          $version = [regex]::Escape($env:TAG.TrimStart('v'))
+          $lines = Get-Content CHANGELOG.md
+          $start = ($lines | Select-String -Pattern "^## \[$version\]").LineNumber
+          $rest = $lines[$start..($lines.Count - 1)]
+          $end = ($rest | Select-String -Pattern '^## \[' | Select-Object -First 1).LineNumber
+          $section = if ($end) { $rest[0..($end - 2)] } else { $rest }
+          # Drop the link reference definitions that sit at the end of the file.
+          $section = $section | Where-Object { $_ -notmatch '^\[[^\]]+\]:\s' }
+          ($section -join "`n").Trim() | Set-Content -Encoding utf8 dist/release-notes.md
+          Get-Content dist/release-notes.md
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$env:TAG" "$env:PEXT" --repo "${{ github.repository }}" --title "$env:TAG" --notes-file dist/release-notes.md --verify-tag

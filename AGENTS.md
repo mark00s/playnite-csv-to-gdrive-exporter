@@ -5,8 +5,9 @@ Read this file and `knowledge/INDEX.md` first, every session.
 ## Purpose
 
 A Playnite Generic plugin (C#, .NET Framework 4.6.2) that exports the whole Playnite library to one CSV file.
-The CSV lands in a folder synced to Google Drive, where an external assistant reads it to keep a backlog checklist current.
-One row per game copy; the consumer merges rows by title. The plugin is read-only towards Playnite and writes only a local file.
+The CSV is written to a working copy in the plugin data folder, then copied to a local folder (e.g. synced by Google Drive for desktop)
+and/or uploaded to `My Drive/.playnite/` via the Drive API (optional, OAuth sign-in). An external assistant reads it to keep a backlog
+checklist current. One row per game copy; the consumer merges rows by title. The plugin is read-only towards Playnite.
 
 ## Commands
 
@@ -22,10 +23,12 @@ Regenerate the sample CSV: set `LIBRARY_CSV_SAMPLE_OUT` to `samples/playnite-lib
 
 ```
 AGENTS.md, README.md (incl. release steps), CHANGELOG.md, nuget.config, Directory.Build.props, LibraryCsvExporter.sln
-docs/        architecture.md, csv-schema.md (column contract), manual-test.md
+.github/workflows/release.yml   tag vX.Y.Z -> test, build with OAuth secrets, pack .pext, GitHub release
+docs/        architecture.md, csv-schema.md (column contract), manual-test.md, plans/ (proposed designs)
 knowledge/   INDEX.md + curated notes (SDK facts, decisions, gotchas)
-src/LibraryCsvExporter/   Plugin.cs (triggers, menu, debounce), Exporter.cs (rows, atomic write),
+src/LibraryCsvExporter/   Plugin.cs (triggers, menu, debounce, destinations), Exporter.cs (rows, atomic write, copy),
                           CsvWriter.cs (RFC 4180), Settings.cs, SettingsView.xaml, extension.yaml, icon.png
+                          GoogleDrive/ (OAuth loopback+PKCE, Drive REST client, uploader, DPAPI state store, JSON DTOs)
 tests/LibraryCsvExporter.Tests/   xunit, net462, no Playnite runtime needed
 samples/     playnite-library.sample.csv (fictional data only)
 ```
@@ -49,5 +52,9 @@ samples/     playnite-library.sample.csv (fictional data only)
   Do not bump its version past the SDK shipped by the Playnite version you target (see `knowledge/decisions.md`).
 - No extra runtime dependencies (no Newtonsoft.Json, CsvHelper, ...): Playnite cannot load two versions of one assembly.
 - CSV contract in `docs/csv-schema.md` is an API: only append columns at the end; never rename, reorder, or remove.
-- Never modify game data; never set Completion Status automatically. No network calls.
+- Never modify game data; never set Completion Status automatically.
+- Network only to Google OAuth and Drive endpoints, only when the user enabled the upload and connected an account;
+  never read Drive content the plugin did not create. Scope stays `drive.file`.
+- Secrets (refresh token, custom client secret) only DPAPI-encrypted in plugin data, never in `config.json` or the repo.
+  The built-in OAuth client comes from `LIBRARY_CSV_GOOGLE_CLIENT_ID` / `_SECRET` at build time; never commit the values.
 - An export failure must never crash Playnite: catch at trigger level, log via `LogManager.GetLogger()`.

@@ -47,3 +47,12 @@
 ## WPF in SDK-style net462 project
 
 - `<UseWPF>true</UseWPF>` with `Microsoft.NET.Sdk` compiles XAML for `net462` (verified with SDK 10.0.405).
+
+## Release CI: SHA-256 repo and `.pext` without Playnite
+
+- The release workflow clones the tag with plain `git clone --depth 1 --branch <tag>` instead of `actions/checkout`, because this repo
+  uses SHA-256 object ids and checkout's support for them was not verified (2026-12-18). GitHub itself hosts the repo fine
+  (`git ls-remote` shows 64-char ids). If you switch to `actions/checkout`, test it on a throwaway tag first.
+- `Toolbox.exe pack` needs a Playnite install, which CI runners lack. Verified on the v0.1.0 package (2026-12-18): a `.pext` is a deflate
+  ZIP with the extension files at the root, named `<extension.yaml Id>_<version with dots replaced by _>.pext`.
+  The workflow reproduces it with `Compress-Archive`. First CI release: install the `.pext` in Playnite once to confirm.

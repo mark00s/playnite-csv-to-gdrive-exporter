@@ -6,7 +6,7 @@
     <LangVersion>7.3</LangVersion>
     <AssemblyName>LibraryCsvExporter</AssemblyName>
     <RootNamespace>LibraryCsvExporter</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <!-- Playnite loads everything from the extension folder; keep it flat and minimal. -->
@@ -33,5 +33,35 @@
   <ItemGroup>
     <InternalsVisibleTo Include="LibraryCsvExporter.Tests" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- .NET Framework assemblies (part of every Windows install, not NuGet dependencies). -->
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Security" />
+  </ItemGroup>
+
+  <!--
+    Built-in Google OAuth "Desktop app" client, injected from environment variables at build time so it is never committed.
+    Without the variables the build still works; users then need "Use my own OAuth client". See docs/plans/v0.2-google-drive.md.
+    The generated file lives in obj/ (git-ignored).
+  -->
+  <PropertyGroup>
+    <OAuthConfigFile>$(MSBuildProjectDirectory)\obj\OAuthConfig.g.cs</OAuthConfigFile>
+  </PropertyGroup>
+  <Target Name="GenerateOAuthConfig" BeforeTargets="BeforeBuild;MarkupCompilePass1;CoreCompile">
+    <ItemGroup>
+      <OAuthConfigLine Include="// Generated at build time from LIBRARY_CSV_GOOGLE_CLIENT_ID / LIBRARY_CSV_GOOGLE_CLIENT_SECRET. Do not commit." />
+      <OAuthConfigLine Include="namespace LibraryCsvExporter.GoogleDrive { internal static class BuiltInOAuthClient {" />
+      <OAuthConfigLine Include="public const string ClientId = @&quot;$([System.String]::Copy('$(LIBRARY_CSV_GOOGLE_CLIENT_ID)').Replace('&quot;', ''))&quot;%3B" />
+      <OAuthConfigLine Include="public const string ClientSecret = @&quot;$([System.String]::Copy('$(LIBRARY_CSV_GOOGLE_CLIENT_SECRET)').Replace('&quot;', ''))&quot;%3B" />
+      <OAuthConfigLine Include="} }" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(OAuthConfigFile)" Lines="@(OAuthConfigLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Remove="$(OAuthConfigFile)" />
+      <Compile Include="$(OAuthConfigFile)" />
+    </ItemGroup>
+  </Target>
 
 </Project>

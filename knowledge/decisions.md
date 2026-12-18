@@ -44,3 +44,30 @@
 
 - What: `nuget.config` clears package sources and fallback folders, uses only nuget.org.
 - Why: makes `dotnet build` independent of machine-wide NuGet config (see gotchas: NU1301).
+
+## 2026-12-18 – v0.2 Google Drive upload (approved, implemented)
+
+- What: every export writes a working copy to `GetPluginUserDataPath()`, then publishes it to enabled destinations:
+  local folder (default on, v0.1 behavior) and Google Drive (default off) at `My Drive/.playnite/playnite-library.csv`.
+  OAuth installed-app flow (system browser, loopback redirect, PKCE), scope `drive.file`, Drive REST v3 over `HttpClient`.
+  Refresh token encrypted with DPAPI in plugin data, not in `config.json`. Plan: `docs/plans/v0.2-google-drive.md`.
+- Why: users without Google Drive for desktop can still feed the consumer. A fixed working copy keeps the startup staleness
+  check and upload retry independent of which destinations are on. `drive.file` is a non-sensitive scope (no security audit).
+- Rejected: full `drive` scope to pick any existing folder (restricted scope, needs a paid security assessment to publish);
+  Google Picker (JavaScript page, too complex for a desktop plugin); `Google.Apis.Drive.v3` (depends on Newtonsoft.Json,
+  which Playnite already ships); Playnite's embedded web view for sign-in (Google blocks embedded browsers);
+  Drive-only mode without any local file (user wants the local copy kept).
+- Built-in OAuth client: id/secret injected at build time from env vars, not committed. They are extractable from the DLL by design
+  (Google: installed apps cannot keep secrets); security rests on PKCE, loopback redirect and user consent. Extracted values allow
+  consent-screen impersonation and quota abuse, not access to user data. Mitigations: secret rotation, quota monitoring, and an advanced
+  "Use my own OAuth client" setting (custom secret DPAPI-encrypted; switching client disconnects and creates a new `.playnite` folder).
+  Rejected: token-exchange proxy server (hosted backend out of proportion).
+- Replaced the hard constraint "No network calls" in `AGENTS.md` with "network only to Google OAuth/Drive, only when enabled and connected".
+
+## 2026-12-18 – Releases from GitHub Actions, OAuth client in environment secrets
+
+- What: `.github/workflows/release.yml` on `v*.*.*` tags; secrets `LIBRARY_CSV_GOOGLE_CLIENT_ID/_SECRET` in the `release`
+  environment restricted to `v*` tags; the job fails if they are missing; `.pext` packed without Playnite Toolbox.
+- Why: the built-in client must never be committed, and a release without it would silently lack Drive sign-in.
+- Rejected: age-encrypted values committed to the repo (the age key would still have to be a CI secret; ciphertext stays in public
+  git history forever, so a later key leak exposes every version; rotation needs commits). Worth revisiting only with many secrets.
