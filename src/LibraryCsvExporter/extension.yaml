@@ -1,0 +1,7 @@
+Id: LibraryCsvExporter_1371fea5-0bda-415b-b732-1135fe11875c
+Name: Library CSV Exporter
+Author: mark00s
+Version: 0.1.0
+Module: LibraryCsvExporter.dll
+Type: GenericPlugin
+Icon: icon.png

@@ -1,0 +1,6 @@
+﻿Id,Name,GameId,Source,Platforms,IsInstalled,Added,LastActivity,PlaytimeSeconds,PlayCount,CompletionStatus,ReleaseDate,Genres,Tags,Categories,Hidden,Favorite,UserScore,CommunityScore,CriticScore
+8f0d3c3e-1111-4a6b-9a51-000000000001,Gwiezdny Kowal: Żelazna Odyseja,4100001,Steam,PC (Windows),true,2025-03-14T20:05:00+01:00,2026-12-01T22:30:15+01:00,45296,12,Playing,2024-11-07,Role Playing;Action,"Backlog;Kanapa, ""co-op""",,false,true,90,87,84
+8f0d3c3e-1111-4a6b-9a51-000000000002,Gwiezdny Kowal: Żelazna Odyseja,1207660001,GOG,PC (Windows),false,2025-06-01T09:00:00+02:00,,0,0,,2024-11-07,Role Playing,,,false,false,,,
+8f0d3c3e-1111-4a6b-9a51-000000000003,"The ""Quiet"" Lighthouse, Director's Cut",4100003,Steam,PC (Windows),false,2023-01-02T18:00:00+01:00,2023-02-10T19:45:00+01:00,30600,4,Completed,2019,,,Do ogrania,true,false,,72,
+8f0d3c3e-1111-4a6b-9a51-000000000004,"Łódź Podwodna
+Edycja Specjalna",6d1f4b2a-0000-4000-8000-000000000004,,,false,,,0,0,,2027-03,,,,false,false,,,

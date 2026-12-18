@@ -1,0 +1,13 @@
+# Build output
+bin/
+obj/
+dist/
+*.pext
+TestResults/
+.vs/
+*.user
+
+# Real library exports must never be committed (samples/ holds fictional data only)
+playnite-library.csv
+playnite-library.previous.csv
+playnite-library.csv.*.tmp
